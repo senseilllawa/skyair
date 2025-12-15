@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model clients {
+  id         String     @id @db.VarChar(36)
+  first_name String?    @db.VarChar(50)
+  last_name  String?    @db.VarChar(50)
+  email      String?    @db.VarChar(100)
+  phone      String?    @db.VarChar(20)
+  created_at DateTime?  @default(now()) @db.Timestamp(0)
+  user_id    String?    @db.Char(36)
+  users      users?     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "clients_ibfk_1")
+  payments   payments[]
+
+  @@index([user_id], map: "fk_user_id")
+}
+
+model flights {
+  id              Int               @id @default(autoincrement())
+  flight_number   String            @db.VarChar(20)
+  departure_city  String            @db.VarChar(50)
+  arrival_city    String            @db.VarChar(50)
+  departure_time  DateTime          @db.DateTime(0)
+  arrival_time    DateTime          @db.DateTime(0)
+  selected_seat   String?           @db.VarChar(255)
+  created_at      DateTime?         @default(now()) @db.Timestamp(0)
+  airline_logo    String?           @db.VarChar(255)
+  service_class   String?           @db.VarChar(50)
+  transaction_id  String?           @db.VarChar(255)
+  payment_flights payment_flights[]
+  payments        payments[]
+}
+
+model hotel_payments {
+  id             Int       @id @default(autoincrement())
+  transaction_id String    @unique(map: "transaction_id") @db.VarChar(100)
+  client_email   String?   @db.VarChar(255)
+  amount         Decimal?  @db.Decimal(10, 2)
+  currency       String?   @default("EUR") @db.VarChar(10)
+  hotel_data     Json
+  guest_data     Json
+  check_in_date  DateTime? @db.Date
+  check_out_date DateTime? @db.Date
+  guests         Int?
+  phone          String?   @db.VarChar(50)
+  nationality    String?   @db.VarChar(100)
+  payment_status String?   @default("pending") @db.VarChar(50)
+  created_at     DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model hotels {
+  id           Int       @id @default(autoincrement())
+  name         String?   @db.VarChar(255)
+  city_name    String?   @db.VarChar(255)
+  country_code String?   @db.VarChar(10)
+  price        Decimal?  @db.Decimal(10, 2)
+  rating       Decimal?  @db.Decimal(3, 2)
+  photos       Json?
+  created_at   DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model jwt_users {
+  id                String    @id @db.Char(36)
+  email             String    @unique(map: "email") @db.VarChar(255)
+  username          String    @db.VarChar(255)
+  password_hash     String    @db.VarChar(255)
+  avatar            String?   @db.VarChar(255)
+  verification_code String?   @db.VarChar(6)
+  is_verified       Boolean?  @default(false)
+  refresh_hash      String?   @db.VarChar(255)
+  created_at        DateTime? @default(now()) @db.Timestamp(0)
+  updated_at        DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model payment_flights {
+  payment_id Int
+  flight_id  Int
+  payments   payments @relation(fields: [payment_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "payment_flights_ibfk_1")
+  flights    flights  @relation(fields: [flight_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "payment_flights_ibfk_2")
+
+  @@id([payment_id, flight_id])
+  @@index([flight_id], map: "fk_flight_id")
+}
+
+model payments {
+  id              Int               @id @default(autoincrement())
+  client_id       String?           @db.VarChar(36)
+  amount          Decimal           @db.Decimal(10, 2)
+  currency        String            @db.VarChar(10)
+  payment_status  String            @db.VarChar(20)
+  created_at      DateTime?         @default(now()) @db.Timestamp(0)
+  flight_id       Int?
+  passenger_name  String?           @db.VarChar(255)
+  selected_seat   String?           @db.VarChar(255)
+  departure_date  DateTime?         @db.DateTime(0)
+  arrival_date    DateTime?         @db.DateTime(0)
+  transaction_id  String            @unique(map: "transaction_id") @db.VarChar(255)
+  flight_data     Json?
+  card_number     String?           @db.VarChar(32)
+  payment_flights payment_flights[]
+  clients         clients?          @relation(fields: [client_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_client_id")
+  flights         flights?          @relation(fields: [flight_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "payments_ibfk_2")
+
+  @@index([client_id], map: "fk_client_id")
+  @@index([flight_id], map: "payments_ibfk_2")
+}
+
+model popular_hotels {
+  id           Int       @id @default(autoincrement())
+  hotel_id     String?   @db.VarChar(50)
+  name         String?   @db.VarChar(255)
+  city         String?   @db.VarChar(100)
+  country_code String?   @db.VarChar(5)
+  price        Decimal?  @db.Decimal(10, 2)
+  rating       Decimal?  @db.Decimal(3, 2)
+  description  String?   @db.Text
+  photos       Json?
+  created_at   DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model short_links {
+  id             Int       @id @default(autoincrement())
+  short_code     String    @unique(map: "short_code") @db.VarChar(16)
+  transaction_id String    @db.VarChar(64)
+  description    String?   @db.Text
+  created_at     DateTime? @default(now()) @db.DateTime(0)
+  expiry_time    DateTime? @db.DateTime(0)
+}
+
+model transaction_aliases {
+  id                 Int       @id @default(autoincrement())
+  old_transaction_id String    @db.VarChar(100)
+  new_transaction_id String    @db.VarChar(100)
+  created_at         DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model users {
+  id                String    @id @db.Char(36)
+  email             String    @unique(map: "email") @db.VarChar(255)
+  username          String    @db.VarChar(255)
+  password_hash     String    @db.VarChar(255)
+  verification_code String?   @db.VarChar(6)
+  is_verified       Boolean?  @default(false)
+  reset_token       String?   @db.VarChar(6)
+  session_token     String?   @db.VarChar(255)
+  created_at        DateTime? @default(now()) @db.Timestamp(0)
+  updated_at        DateTime? @default(now()) @db.Timestamp(0)
+  clients           clients[]
+}
